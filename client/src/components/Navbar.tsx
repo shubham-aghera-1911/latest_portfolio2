@@ -48,7 +48,7 @@ export default function Navbar() {
       </nav>
       <AnimatePresence>
         {open && (
-          <motion.div data-lenis-prevent id="mobile-menu" className="mobile-menu" initial={{ clipPath: 'inset(0 0 100% 0)' }} animate={{ clipPath: 'inset(0 0 0% 0)' }}
+          <motion.div id="mobile-menu" className="mobile-menu" initial={{ clipPath: 'inset(0 0 100% 0)' }} animate={{ clipPath: 'inset(0 0 0% 0)' }}
             exit={{ clipPath: 'inset(0 0 100% 0)' }} transition={{ duration: 0.5, ease: [0.76, 0, 0.24, 1] }}>
             <ul>
               {nav.map((n, i) => (

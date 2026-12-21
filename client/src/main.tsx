@@ -1,4 +1,3 @@
-import '@fontsource/unbounded/900.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource/syne/700.css'

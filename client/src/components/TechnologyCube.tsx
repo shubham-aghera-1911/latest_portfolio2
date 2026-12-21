@@ -136,11 +136,6 @@ export default function TechnologyCube() {
         if (!reduced) idle += dt * 0.28
 
         const w = window.innerWidth, h = window.innerHeight
-        // Hidden on the hero; fades in as About arrives and stays to the bottom of the page.
-        const about = document.getElementById('about')
-        const show = about ? smooth(h * 0.1, h * 0.55, h - about.getBoundingClientRect().top) : 0
-        host.style.opacity = show.toFixed(3)
-        if (show === 0) return
         const gutter = w < 768 ? 6 : Math.max(12, w * 0.015)
         const x = gutter + (w - size - gutter * 2) * u
         let y = h * 0.6 - size / 2
@@ -166,6 +161,7 @@ export default function TechnologyCube() {
       resize()
       window.addEventListener('resize', resize)
       raf = requestAnimationFrame(frame)
+      requestAnimationFrame(() => (host.style.opacity = '1'))
 
       teardown = () => {
         cancelAnimationFrame(raf)
