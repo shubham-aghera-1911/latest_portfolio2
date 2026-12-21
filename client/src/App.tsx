@@ -6,6 +6,8 @@ import Loader from './components/Loader'
 import CustomCursor from './components/CustomCursor'
 import Footer from './components/Footer'
 import SectionTraveller from './components/SectionTraveller'
+import ScrollProgress from './components/ScrollProgress'
+import TechMarquee from './components/TechMarquee'
 import { initScroll } from './lib/scroll'
 import { prefersReducedMotion } from './lib/gpu'
 
@@ -40,11 +42,13 @@ export default function App() {
       <a className="skip" href="#about">Skip to content</a>
       <Loader ready={ready} />
       <CustomCursor />
+      <ScrollProgress />
       <Navbar />
       <SectionTraveller />
       {isDesktop && <Suspense fallback={null}><TechnologyCube /></Suspense>}
       <main>
         <Hero onReady={() => setReady(true)} />
+        <TechMarquee />
         <About />
         <Suspense fallback={null}>
           <Skills />

@@ -14,7 +14,7 @@ export default function Timeline() {
   return (
     <section id="experience" className="section" aria-labelledby="experience-title">
       <div className="wrap narrow">
-        <SectionHead id="experience" title="The journey so far." />
+        <SectionHead id="experience" title="The journey so far." label="Experience" index="04" />
         <ol ref={ref} className="timeline">
           <span className="tl-line" aria-hidden><motion.i style={{ scaleY }} /></span>
           {timeline.map((t) => {

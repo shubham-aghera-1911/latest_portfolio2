@@ -24,17 +24,17 @@ function Group({ g }: { g: (typeof skillGroups)[number] }) {
       <div className="skill-icon"><Icon size={20} aria-hidden /></div>
       <h3>{g.title}</h3>
       <p className="skill-blurb">{g.blurb}</p>
-      <ul>{g.items.map((s) => <li key={s} tabIndex={0}>{s}</li>)}</ul>
+      <ul>{g.items.map((s, i) => <li key={s} tabIndex={0} style={{ ['--k' as string]: i }}>{s}</li>)}</ul>
     </article>
   )
 }
 
 export default function Skills() {
-  const { section, track, bar } = useSlider('h', 'stack')
+  const { section, track, bar } = useSlider('h', 'h')
   return (
     <section id="skills" ref={section} className="section hs hs-skills" data-mode="swipe" aria-labelledby="skills-title">
       <div className="hs-sticky">
-        <div className="wrap"><SectionHead id="skills" title="My toolkit." /></div>
+        <div className="wrap"><SectionHead id="skills" title="My toolkit." label="Skills" index="02" /></div>
         <div className="hs-viewport">
           <div ref={track} className="hs-track">
             {skillGroups.map((g) => <div key={g.id} className="hs-item"><Group g={g} /></div>)}

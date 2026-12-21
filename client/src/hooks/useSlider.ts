@@ -2,24 +2,26 @@ import { useEffect, useRef } from 'react'
 import { prefersReducedMotion } from '../lib/gpu'
 
 /**
- * One scroll-driven 3D slider with four layouts, picked from the screen:
- *  h      pinned, cards slide sideways while you scroll down (desktop)
- *  v      pinned, cards slide up over each other like a deck (desktop)
- *  stack  cards stick and pile up as you scroll (phones)
- *  swipe  a swipeable, snapping row with the same 3D tilt (phones)
- *  plain  swipeable row with no motion (reduced motion)
+ * One scroll-driven 3D slider with several layouts, picked from the screen:
+ *  h      pinned: cards slide sideways while you scroll down (desktop AND phones)
+ *  v      pinned: cards slide up over each other like a deck, previous cards peek behind
+ *  stack  cards stick and pile up as you scroll (any height)
+ *  swipe  swipeable snapping row
+ *  plain  swipeable row, no motion (reduced motion)
  * First and last cards always land in the middle of the screen.
+ * Cards get a `data-active` attribute while they are in focus, which CSS uses for replaying entrance animations.
  */
 type Mode = 'h' | 'v' | 'stack' | 'swipe' | 'plain'
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 const vwidth = () => document.documentElement.clientWidth
+const PEEK = 46 // height of the strip that stays visible for each covered card in the deck
 
 // Sections currently on screen: the floating cube hides itself while any slider is visible.
 const onScreen = new Set<HTMLElement>()
 const syncFlag = () => document.documentElement.classList.toggle('hs-active', onScreen.size > 0)
 
-export function useSlider(wide: 'h' | 'v', narrow: 'stack' | 'swipe', breakpoint = 861) {
+export function useSlider(wide: 'h' | 'v', narrow: 'h' | 'stack' | 'swipe', breakpoint = 861) {
   const section = useRef<HTMLElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLElement>(null)
@@ -33,8 +35,8 @@ export function useSlider(wide: 'h' | 'v', narrow: 'stack' | 'swipe', breakpoint
     let mode: Mode = 'swipe', max = 0, stickyH = 0, raf = 0, mraf = 0
 
     const clearStyles = () => {
-      sec.style.height = ''; tr.style.transform = ''; tr.style.paddingInline = ''
-      items.forEach((i) => { i.style.transform = ''; i.style.opacity = ''; i.style.removeProperty('--dim') })
+      sec.style.height = ''; tr.style.transform = ''; tr.style.paddingInline = ''; tr.style.removeProperty('--fit')
+      items.forEach((i) => { i.style.transform = ''; i.style.opacity = ''; i.style.pointerEvents = ''; i.style.removeProperty('--dim') })
       if (bar.current) bar.current.style.transform = ''
     }
     const centrePad = (width: number) => {
@@ -50,15 +52,16 @@ export function useSlider(wide: 'h' | 'v', narrow: 'stack' | 'swipe', breakpoint
       syncFlag()
 
       if (mode === 'h') {
-        const w = vwidth()
+        const w = vwidth(), k = w < 700 ? 0.7 : 1
         const p = clamp(-r.top / Math.max(1, sec.offsetHeight - stickyH), 0, 1)
         const shift = p * max
         tr.style.transform = `translate3d(${-shift}px,0,0)`
         if (bar.current) bar.current.style.transform = `scaleX(${p})`
         for (const it of items) {
           const n = clamp((it.offsetLeft + it.offsetWidth / 2 - shift - w / 2) / (w * 0.55), -1.3, 1.3), a = Math.abs(n)
-          it.style.transform = `translateZ(${(-a * 170).toFixed(1)}px) rotateY(${(n * 28).toFixed(2)}deg) scale(${(1 - a * 0.05).toFixed(3)})`
+          it.style.transform = `translateZ(${(-a * 170 * k).toFixed(1)}px) rotateY(${(n * 28 * k).toFixed(2)}deg) scale(${(1 - a * 0.05).toFixed(3)})`
           it.style.setProperty('--dim', (Math.min(1, a) * 0.55).toFixed(3))
+          it.toggleAttribute('data-active', a < (w < 700 ? 0.9 : 0.5))
         }
       } else if (mode === 'v') {
         const p = clamp(-r.top / Math.max(1, sec.offsetHeight - stickyH), 0, 1)
@@ -67,18 +70,20 @@ export function useSlider(wide: 'h' | 'v', narrow: 'stack' | 'swipe', breakpoint
         items.forEach((it, i) => {
           const d = i - pos
           let ty = 0, rx = 0, sc = 1, dim = 0, op = 1
-          if (d > 0) { const t = Math.min(d, 1); ty = d * D; rx = t * 14; sc = 1 - t * 0.04; op = d > 1.5 ? 0 : 1 }
-          else { const a = Math.min(-d, 3); ty = -a * 26; sc = 1 - a * 0.07; dim = Math.min(0.7, a * 0.4); op = a >= 2.4 ? 0 : 1 }
+          if (d > 0) { const t = Math.min(d, 1); ty = d * D; rx = t * 12; sc = 1 - t * 0.04; op = d > 1.5 ? 0 : 1 }
+          else { const a = Math.min(-d, 3); ty = -a * PEEK; sc = 1 - a * 0.035; dim = Math.min(0.55, a * 0.28); op = a >= 2.4 ? 0 : 1 }
           it.style.transform = `translate3d(0,${ty.toFixed(1)}px,0) rotateX(${rx.toFixed(2)}deg) scale(${sc.toFixed(3)})`
           it.style.setProperty('--dim', dim.toFixed(3)); it.style.opacity = String(op)
+          it.style.pointerEvents = Math.abs(d) < 0.5 ? '' : 'none'
+          it.toggleAttribute('data-active', Math.abs(d) < 0.5)
         })
       } else if (mode === 'stack') {
         items.forEach((it, i) => {
           const next = items[i + 1]
-          if (!next) { it.style.transform = ''; it.style.setProperty('--dim', '0'); return }
-          const cover = clamp(1 - (next.getBoundingClientRect().top - (76 + i * 12)) / Math.max(1, it.offsetHeight), 0, 1)
-          it.style.transform = `scale(${(1 - cover * 0.06).toFixed(3)})`
+          const cover = next ? clamp(1 - (next.getBoundingClientRect().top - (76 + i * 12)) / Math.max(1, it.offsetHeight), 0, 1) : 0
+          it.style.transform = cover ? `scale(${(1 - cover * 0.06).toFixed(3)})` : ''
           it.style.setProperty('--dim', (cover * 0.55).toFixed(3))
+          it.toggleAttribute('data-active', it.getBoundingClientRect().top < vh * 0.72 && cover < 0.5)
         })
       } else if (mode === 'swipe') {
         const cw = vp.clientWidth
@@ -86,6 +91,7 @@ export function useSlider(wide: 'h' | 'v', narrow: 'stack' | 'swipe', breakpoint
           const n = clamp((it.offsetLeft + it.offsetWidth / 2 - vp.scrollLeft - cw / 2) / (cw * 0.6), -1.3, 1.3), a = Math.abs(n)
           it.style.transform = `perspective(900px) translateZ(${(-a * 60).toFixed(1)}px) rotateY(${(n * 24).toFixed(2)}deg) scale(${(1 - a * 0.06).toFixed(3)})`
           it.style.setProperty('--dim', (Math.min(1, a) * 0.45).toFixed(3))
+          it.toggleAttribute('data-active', a < 0.5)
         }
       }
     }
@@ -93,11 +99,11 @@ export function useSlider(wide: 'h' | 'v', narrow: 'stack' | 'swipe', breakpoint
 
     const measure = () => {
       mraf = 0
-      const isWide = vwidth() >= breakpoint && window.innerHeight >= 620
+      const isWide = vwidth() >= breakpoint && (wide !== 'v' || window.innerHeight >= 640)
       mode = prefersReducedMotion() ? 'plain' : isWide ? wide : narrow
       sec.dataset.mode = mode
       clearStyles()
-      items.forEach((it, i) => it.style.setProperty('--i', String(i)))
+      items.forEach((it, i) => { it.style.setProperty('--i', String(i)); if (mode === 'plain') it.setAttribute('data-active', '') })
       stickyH = sticky.clientHeight
       if (mode === 'h') {
         centrePad(vwidth())
@@ -105,10 +111,16 @@ export function useSlider(wide: 'h' | 'v', narrow: 'stack' | 'swipe', breakpoint
         sec.style.height = `${Math.round(max + stickyH)}px`
       } else if (mode === 'v') {
         sec.style.height = `${Math.round(stickyH + (items.length - 1) * stickyH * 0.8)}px`
+        // Shrink the whole deck a little on short screens so the card never runs off the bottom.
+        const headBottom = vp.getBoundingClientRect().top - sticky.getBoundingClientRect().top
+        const need = tr.offsetHeight + PEEK * 2
+        const fit = clamp((stickyH - headBottom - 56) / need, 0.6, 1)
+        tr.style.setProperty('--fit', fit.toFixed(3))
       } else if (mode === 'swipe' || mode === 'plain') {
         centrePad(vp.clientWidth)
       }
       update()
+      sec.dataset.live = '1'
     }
     const requestMeasure = () => { if (!mraf) mraf = requestAnimationFrame(measure) }
 

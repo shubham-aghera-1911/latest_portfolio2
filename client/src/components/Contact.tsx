@@ -132,7 +132,7 @@ export default function Contact() {
       <div className="ct-sticky">
       <div className="wrap contact-grid">
         <div>
-          <SectionHead id="contact" title="Let's build something." />
+          <SectionHead id="contact" title="Let's build something." label="Contact" index="06" />
           <Reveal>
             <p className="lead">Have an idea, an opportunity, or an interesting problem to solve? Let&rsquo;s connect.</p>
             <SocialLinks className="contact-social" />

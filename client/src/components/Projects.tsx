@@ -33,17 +33,21 @@ function Card({ p, index }: { p: Project; index: number }) {
   }
   const leave = () => { ref.current?.style.setProperty('--ry', '0deg'); ref.current?.style.setProperty('--rx', '0deg') }
   return (
-    <>
-      <article className={`project ${index % 2 ? 'is-flip' : ''}`}>
-        <div ref={ref} className="project-media" onPointerMove={move} onPointerLeave={leave} data-cursor><Art p={p} /></div>
+    <article className="project" style={{ ['--accent' as string]: p.accent }}>
+      <header className="project-bar">
+        <span className="pb-index">{String(index + 1).padStart(2, '0')}</span>
+        <span className="pb-name">{p.name}</span>
+        {p.status !== 'unspecified' && <span className={`status status-${p.status}`}>{statusLabel[p.status]}</span>}
+      </header>
+      <div className="project-inner">
+        <div ref={ref} className="project-media" onPointerMove={move} onPointerLeave={leave} data-cursor>
+          <div className="mb" aria-hidden><i /><i /><i /></div>
+          <Art p={p} />
+        </div>
         <div className="project-body">
-          <div className="project-meta">
-            <span className="index">{String(index + 1).padStart(2, '0')}</span>
-            {p.status !== 'unspecified' && <span className={`status status-${p.status}`}>{statusLabel[p.status]}</span>}
-          </div>
           <h3>{p.name}</h3>
           <p className="project-tagline">{p.tagline}</p>
-          <p>{p.description}</p>
+          <p className="project-desc">{p.description}</p>
           {p.statusNote && <p className="note">{p.statusNote}</p>}
           {p.technologies.length > 0
             ? <ul className="tags" aria-label="Technologies">{p.technologies.map((t) => <li key={t}>{t}</li>)}</ul>
@@ -53,17 +57,17 @@ function Card({ p, index }: { p: Project; index: number }) {
             <LinkBtn href={p.liveUrl} label="Live demo" kind="Live demo" icon={<ArrowUpRight size={16} aria-hidden />} />
           </div>
         </div>
-      </article>
-    </>
+      </div>
+    </article>
   )
 }
 
 export default function Projects() {
-  const { section, track, bar } = useSlider('v', 'swipe')
+  const { section, track, bar } = useSlider('v', 'stack')
   return (
     <section id="projects" ref={section} className="section hs hs-projects" data-mode="swipe" aria-labelledby="projects-title">
       <div className="hs-sticky">
-        <div className="wrap"><SectionHead id="projects" title="Selected work." /></div>
+        <div className="wrap"><SectionHead id="projects" title="Selected work." label="Work" index="03" /></div>
         <div className="hs-viewport">
           <div ref={track} className="hs-track">
             {projects.filter((p) => p.featured).map((p, i) => <div key={p.id} className="hs-item"><Card p={p} index={i} /></div>)}

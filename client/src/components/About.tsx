@@ -6,11 +6,12 @@ import Reveal from './Reveal'
 
 function Counter({ value, suffix }: { value: number | null; suffix: string }) {
   const ref = useRef<HTMLSpanElement>(null)
-  const inView = useInView(ref, { once: true })
+  const inView = useInView(ref, { once: false, amount: 0.6 })
   const reduce = useReducedMotion()
   const [n, setN] = useState(0)
   useEffect(() => {
-    if (!inView || value === null) return
+    if (value === null) return
+    if (!inView) { setN(0); return } // reset so the count-up replays every time
     if (reduce) return setN(value)
     const c = animate(0, value, { duration: 1.6, ease: 'easeOut', onUpdate: (v) => setN(Math.round(v)) })
     return () => c.stop()
@@ -27,10 +28,11 @@ export default function About() {
           <figure className="photo-frame" data-cursor>
             {imgOk ? <img src={profile.photo} alt={profile.photoAlt} loading="lazy" decoding="async" width={800} height={1000} onError={() => setImgOk(false)} />
               : <div className="photo-empty" aria-label="Photo placeholder"><span>{profile.monogram}</span><small>Add public/profile.jpg</small></div>}
+            <span className="photo-badge"><i aria-hidden /> {profile.currentRole}</span>
           </figure>
         </Reveal>
         <div className="about-copy">
-          <SectionHead id="about" title="Beyond the code." />
+          <SectionHead id="about" title="Beyond the code." label="About" index="01" />
           <Reveal>{profile.aboutParagraphs.map((p) => <p key={p} className="lead">{p}</p>)}</Reveal>
           <Reveal delay={0.1}>
             <dl className="facts">{profile.facts.map((f) => (<div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>))}</dl>
