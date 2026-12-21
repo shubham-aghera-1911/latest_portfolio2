@@ -31,7 +31,7 @@ export default function UltraTextScene({ scrollTarget, onMode, onReady }: Props)
     ;(async () => {
       try {
         const [THREE, { Text }, TSL] = await Promise.all([import('three/webgpu'), import('ultra-text'), import('three/tsl')])
-        await Promise.all([document.fonts.load('800 200px Syne'), document.fonts.load('800 40px Syne')])
+        await Promise.all([document.fonts.load('900 200px Unbounded'), document.fonts.load('900 40px Unbounded')])
         await document.fonts.ready
         if (disposed) return
 
@@ -116,10 +116,10 @@ export default function UltraTextScene({ scrollTarget, onMode, onReady }: Props)
           const s = target / w
           root.scale.setScalar(s)
           const tw = tagW
-          const worldW = visW * (portrait ? 0.78 : 0.5) // desired tagline width in world units
+          const worldW = visW * (portrait ? 0.7 : 0.5) // desired tagline width in world units
           tagline.scale.setScalar(worldW / (tw * s))
           tagline.position.y = -(front.height / 2) - 0.42 / s
-          root.position.y = visH * (portrait ? 0.2 : 0.16)
+          root.position.y = visH * (portrait ? 0.27 : 0.16)
           uK.value = 1 / (2 * Math.pow(w * 0.17, 2))
         }
 
@@ -127,12 +127,12 @@ export default function UltraTextScene({ scrollTarget, onMode, onReady }: Props)
           const id = ++buildId
           root.visible = false // hidden until laid out, so unscaled text never flashes
           const word = profile.heroWord // always one line, scaled to fit the screen width
-          const slices = isSmallScreen() ? 6 : 11
-          const gap = 0.05
+          const slices = isSmallScreen() ? 6 : 9
+          const gap = 0.07
           const common = { renderer, pixelsPerUnit: 100, textDepth: 0, anchor: 'center' as const, tone: { backdrop: '#090618' }, extraGlyphs: GLYPHS }
           const css = (color: string) => ({
-            fontFamily: 'Syne, sans-serif', fontWeight: 800, fontSize: portrait ? 230 : 210,
-            lineHeight: 0.92, letterSpacing: '-0.02em', textAlign: 'center' as const, whiteSpace: 'pre', color,
+            fontFamily: 'Unbounded, Syne, sans-serif', fontWeight: 900, fontSize: portrait ? 230 : 210,
+            lineHeight: 0.92, letterSpacing: '-0.04em', textAlign: 'center' as const, whiteSpace: 'pre', color,
           })
           const made: InstanceType<typeof Text>[] = []
           for (let i = 0; i < slices; i++) {
@@ -140,29 +140,32 @@ export default function UltraTextScene({ scrollTarget, onMode, onReady }: Props)
             const isFront = i === slices - 1
             const layer = await Text.create(word, {
               ...common,
-              css: css(isFront ? '#ffffff' : lerpColor('#0d0720', '#6d4bd0', Math.pow(t, 1.4))),
+              css: css(isFront ? '#ffffff' : lerpColor('#ff4fd8', '#1b1150', Math.pow(t, 0.6))),
               ...(isFront
                 ? {
                     fill: ({ position }: { position: any }) => {
                       const d = TSL.length(position.xy.sub(uLight))
                       const glow = TSL.exp(d.mul(d).mul(uK).negate())
-                      const shimmer = TSL.sin(position.x.mul(1.6).add(TSL.time.mul(0.5))).mul(0.04)
-                      const base = TSL.vec3(0.40, 0.36, 0.60)
-                      const lit = TSL.mix(base, TSL.vec3(1.0, 1.0, 1.0), glow.add(shimmer).clamp(0, 1).pow(0.8))
-                      const rim = TSL.vec3(0.0, 0.83, 1.0).mul(glow.oneMinus().mul(0.08))
-                      return TSL.vec4(lit.add(rim), 1)
+                      // Holographic sweep: cyan → violet → pink → amber across the word, pale at the top.
+                      const x = TSL.screenUV.x.sub(0.1).div(0.8).add(TSL.sin(TSL.time.mul(0.6)).mul(0.06)).clamp(0, 1)
+                      const c1 = TSL.mix(TSL.vec3(0.02, 0.75, 0.9), TSL.vec3(0.3, 0.14, 0.92), TSL.smoothstep(0.0, 0.38, x))
+                      const c2 = TSL.mix(c1, TSL.vec3(1.0, 0.08, 0.6), TSL.smoothstep(0.35, 0.7, x))
+                      const c3 = TSL.mix(c2, TSL.vec3(1.0, 0.48, 0.15), TSL.smoothstep(0.68, 1.0, x))
+                      const col = TSL.mix(c3, TSL.vec3(1.0, 1.0, 1.0), glow.mul(0.3).clamp(0, 1))
+                      return TSL.vec4(col, 1)
                     },
                   }
                 : {}),
             })
             if (id !== buildId || disposed) { layer.dispose(); made.forEach((m) => m.dispose()); return }
-            layer.position.z = -(slices - 1 - i) * gap
+            const depth = slices - 1 - i // stacked down-right for a retro 3D shadow
+            layer.position.set(depth * 0.022, -depth * 0.032, -depth * gap)
             root.add(layer)
             made.push(layer)
           }
           // Tagline: one Ultra Text per word, laid out in rows (more robust than one long run with spaces).
           const rows = portrait ? [['BUILDING', 'IDEAS'], ['INTO', 'REALITY.']] : [['BUILDING', 'IDEAS', 'INTO', 'REALITY.']]
-          const tagCss = { fontFamily: 'Syne, sans-serif', fontWeight: 800, fontSize: portrait ? 230 : 210, letterSpacing: '0.12em', color: '#9ba0c0', lineHeight: 0.92, whiteSpace: 'nowrap' }
+          const tagCss = { fontFamily: 'Unbounded, Syne, sans-serif', fontWeight: 900, fontSize: portrait ? 230 : 210, letterSpacing: '0.12em', color: '#9ba0c0', lineHeight: 0.92, whiteSpace: 'nowrap' }
           const tag = new THREE.Group()
           const words: InstanceType<typeof Text>[] = []
           const gapX = 1.1, rowH = 2.6
